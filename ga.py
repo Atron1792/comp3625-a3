@@ -45,7 +45,7 @@ def evaluate(genome: np.ndarray, alpha: float, n_worlds: int = 1):
     return total_fitness / n_worlds, np.mean(learned_genomes, axis=0)
 
     
-def select_parent(population: list, fitnesses: np.ndarray) -> np.ndarray:
+def select_parent(population: list, fitnesses: np.ndarray, num_parents: int | None = None) -> np.ndarray:
     """Tournament selection: sample TOURNAMENT_SIZE individuals, return the fittest's genome."""
     pop_size = len(population)
     if num_parents is None:
@@ -138,17 +138,16 @@ def evolve(alpha: float) -> dict:
             log['innate_fitness'][gen, i] = innate
 
 
+        # build next generation (no elitism)
+        parents = select_parent(population, fitnesses, num_parents=POP_SIZE)
+
         next_population = []
-
-        while len(next_population) < POP_SIZE:
-            parent_a = select_parent(population, fitnesses)
-            parent_b = select_parent(population, fitnesses)
-            child_a, child_b = crossover(parent_a, parent_b)
+        for i in range(0, POP_SIZE, 2):
+            child_a, child_b = crossover(parents[i], parents[i + 1])
             next_population.append(mutate(child_a))
-            if len(next_population) < POP_SIZE:
-                next_population.append(mutate(child_b))
+            next_population.append(mutate(child_b))
 
-        population = next_population
+        population = next_population[:POP_SIZE]
 
         print(f"alpha={alpha} gen {gen + 1}/{N_GENERATIONS} "
               f"mean fitness={fitnesses.mean():.2f} "
