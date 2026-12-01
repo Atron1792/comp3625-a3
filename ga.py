@@ -109,4 +109,49 @@ def evolve(alpha: float) -> dict:
         'fitness' (n_gen, pop) lifetime reward
         'innate_fitness' (n_gen, pop) reward with no learning
     """
-    pass
+    log = {
+        'genomes': np.zeros((N_GENERATIONS, POP_SIZE, GENOME_SIZE)),
+        'learned': np.zeros((N_GENERATIONS, POP_SIZE, GENOME_SIZE)),
+        'fitness': np.zeros((N_GENERATIONS, POP_SIZE)),
+        'innate_fitness': np.zeros((N_GENERATIONS, POP_SIZE)),
+    }
+
+    population = [random_genome() for _ in range(POP_SIZE)]
+
+    for gen in range(N_GENERATIONS):
+        fitnesses = np.zeros(POP_SIZE)
+
+        for i, genome in enumerate(population):
+            # lifetime WITH learning: The fitness selection acts on
+            fit, learned = evaluate(genome, alpha)
+            fitnesses[i] = fit
+
+            # lifetime WITHOUT learning. The innate performance of the same genome
+            if alpha == 0.0:
+                innate = fit  # same thing; skip the redundant evaluation
+            else:
+                innate, _ = evaluate(genome, 0.0)
+
+            log['genomes'][gen, i] = genome
+            log['learned'][gen, i] = learned
+            log['fitness'][gen, i] = fit
+            log['innate_fitness'][gen, i] = innate
+
+
+        next_population = []
+
+        while len(next_population) < POP_SIZE:
+            parent_a = select_parent(population, fitnesses)
+            parent_b = select_parent(population, fitnesses)
+            child_a, child_b = crossover(parent_a, parent_b)
+            next_population.append(mutate(child_a))
+            if len(next_population) < POP_SIZE:
+                next_population.append(mutate(child_b))
+
+        population = next_population
+
+        print(f"alpha={alpha} gen {gen + 1}/{N_GENERATIONS} "
+              f"mean fitness={fitnesses.mean():.2f} "
+              f"mean innate={log['innate_fitness'][gen].mean():.2f}")
+
+    return log
