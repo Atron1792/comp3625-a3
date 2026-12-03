@@ -1,4 +1,5 @@
 import numpy as np
+
 from agent import *
 from gridworld import GridWorld
 
@@ -12,7 +13,7 @@ TOURNAMENT_SIZE = 3
 MUTATION_RATE = 0.1  # per-gene probability
 MUTATION_SIGMA = 0.1 # std of gaussian noise
 INIT_SIGMA = 0.1  # std for random initial genomes
-SOME_RANDOM_SIZE_CHANGE_LATER = 5
+SIZE = 15
 
 
 def random_genome() -> np.ndarray:
@@ -31,10 +32,10 @@ def evaluate(genome: np.ndarray, alpha: float, n_worlds: int = 1):
     learned_genomes = []
 
     for _ in range(n_worlds):
-        world = GridWorld(size=SOME_RANDOM_SIZE_CHANGE_LATER,
+        world = GridWorld(size=SIZE,
                           state_includes_location=False,
                           state_includes_sensory=True,
-                          randomize_each_trial=True)
+                          randomize_each_trial=False)
 
         # live() copies the genome internally, so the original is never modified
         learned, reward = live(world, genome, LIFESPAN, alpha, EPSILON)

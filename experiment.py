@@ -1,5 +1,6 @@
-import analysis
 import numpy as np
+
+import analysis
 from ga import ALPHA, evolve
 
 

@@ -7,6 +7,7 @@ so we can measure innate, pre-learning performance.
 import random
 
 import numpy as np
+
 from gridworld import GridWorld
 
 ACTIONS = ["up", "right", "down", "left"]
