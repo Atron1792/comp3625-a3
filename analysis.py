@@ -24,10 +24,15 @@ def genome_drift(log: dict, window: int = 5) -> np.ndarray:
 def cosine_similarity_over_time(drift: np.ndarray, target: np.ndarray) -> np.ndarray:
     """
     Cosine similarity between each generation's drift and one fixed target vector.
-    Shape (n_gen,). Return nan where either vector has zero length.
+    drift: (n_gen, GENOME_SIZE), target: (GENOME_SIZE,). Returns (n_gen,), nan where a vector has zero length.
     """
-    pass
+    dots = drift @ target  # genome_drift() computes drift and passes into here
+    norms = np.linalg.norm(drift, axis=1) * np.linalg.norm(target) # Normalize
 
+    with np.errstate(divide="ignore", invalid="ignore"):
+        similarities = dots / norms
+
+    return np.where(norms > 0, similarities, np.nan)
 
 def median_with_iqr(values: np.ndarray):
     """
