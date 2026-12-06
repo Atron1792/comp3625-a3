@@ -5,15 +5,15 @@ from gridworld import GridWorld
 
 # hyperparameters
 POP_SIZE = 50
-N_GENERATIONS = 10
+N_GENERATIONS = 50
 LIFESPAN = 500  # steps per lifetime
-ALPHA = 0.1 # learning rate during life (0 for GA alone)
+ALPHA = 0.2 # learning rate during life (0 for GA alone)
 EPSILON = 0.1
 TOURNAMENT_SIZE = 3
 MUTATION_RATE = 0.1  # per-gene probability
 MUTATION_SIGMA = 0.1 # std of gaussian noise
 INIT_SIGMA = 0.1  # std for random initial genomes
-SIZE = 15
+SIZE = 7
 
 
 def random_genome() -> np.ndarray:
