@@ -20,8 +20,7 @@ def save_logs(out_path: str | Path, log_learn: dict, log_ga_only: dict) -> None:
     np.savez_compressed(
         out_path,
         **{f"learn_{k}": v for k, v in log_learn.items()},
-        **{f"ga_only_{k}": v for k, v in log_ga_only.items()},
-    )
+        **{f"ga_only_{k}": v for k, v in log_ga_only.items()})
 
 
 def load_logs(path: str | Path) -> tuple[dict, dict]:

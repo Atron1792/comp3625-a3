@@ -11,9 +11,14 @@ def _as_gen_pop_batch(arr: np.ndarray) -> np.ndarray:
     """
     Normalize (n_gen, pop, ...) or (n_seeds, n_gen, pop, ...) into
     (n_gen, batch, ...) so downstream summaries don't care about seed count.
+
+    Decided by number of dimensions, not by comparing axis lengths: a single seed
+    has 2 dims for per-individual values (fitness) and 3 for genomes; a stack has one more.
     """
-    if arr.ndim >= 3 and arr.shape[0] != arr.shape[1]:
-        # Stacked across seeds: (n_seeds, n_gen, pop, ...) -> (n_gen, n_seeds * pop, ...)
+    per_genome = arr.shape[-1] == GENOME_SIZE
+    stacked = arr.ndim == (4 if per_genome else 3)
+    if stacked:
+        # (n_seeds, n_gen, pop, ...) -> (n_gen, n_seeds * pop, ...)
         arr = np.moveaxis(arr, 0, 1)
         return arr.reshape(arr.shape[0], -1, *arr.shape[3:])
     return arr
