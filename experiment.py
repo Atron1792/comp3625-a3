@@ -81,12 +81,7 @@ def make_figures(log_learn: dict, log_ga_only: dict, out_dir: str | Path = ".", 
     figs = {
         "fig1_fitness": analysis.plot_fitness(log_learn, log_ga_only),
         "fig2_assimilation": analysis.plot_assimilation(log_learn, log_ga_only),
-        "fig2b_policy_agreement": analysis.plot_policy_agreement(log_learn, log_ga_only, X=state_features),
-        "fig3_weight_traces": analysis.plot_weight_traces(
-            log_learn,
-            log_ga_only,
-            picks=[("right", "hazard_right"), ("down", "goal_down"), ("right", "bias")],
-        ),
+        "fig2b_policy_agreement": analysis.plot_policy_agreement(log_learn, log_ga_only, X=state_features)
     }
 
     for name, fig in figs.items():

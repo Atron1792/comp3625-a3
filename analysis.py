@@ -229,27 +229,3 @@ def plot_policy_agreement(log_learn: dict, log_ga_only: dict, early_gens: slice 
     ax.legend()
     fig.tight_layout()
     return fig
-
-
-def plot_weight_traces(log_learn: dict, log_ga_only: dict, picks: list[tuple[str, str]], early_gens: slice = slice(0, 5)):
-    """Fig 3: mean innate weights for selected (action, feature) pairs vs. early learned delta."""
-    names = feature_names()
-    target = mean_learned_delta(log_learn, early_gens)
-    mean_learn = _genome_mean_over_pop(log_learn, "genomes")
-    mean_ga = _genome_mean_over_pop(log_ga_only, "genomes")
-    gens = np.arange(1, mean_learn.shape[0] + 1)
-
-    fig, axes = plt.subplots(1, len(picks), figsize=(4.5 * len(picks), 4), squeeze=False)
-    for ax, (action, feat) in zip(axes[0], picks):
-        idx = ACTIONS.index(action) * N_FEATURES + names.index(feat)
-        ax.plot(gens, mean_learn[:, idx], label="GA + learning", color="tab:blue")
-        ax.plot(gens, mean_ga[:, idx], label="GA only", color="tab:orange")
-        ax.axhline(target[idx], color="k", ls="--", label="Early learned delta")
-        ax.axhline(0, color="grey", lw=0.5)
-        ax.set_title(f"{action}: {feat}")
-        ax.set_xlabel("Generation")
-
-    axes[0, 0].set_ylabel("Mean genome weight")
-    axes[0, 0].legend()
-    fig.tight_layout()
-    return fig
