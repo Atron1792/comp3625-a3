@@ -5,7 +5,7 @@ from gridworld import GridWorld
 
 # hyperparameters
 POP_SIZE = 50
-N_GENERATIONS = 100
+N_GENERATIONS = 10
 LIFESPAN = 500  # steps per lifetime
 ALPHA = 0.1 # learning rate during life (0 for GA alone)
 EPSILON = 0.1
@@ -18,10 +18,10 @@ SIZE = 15
 
 def random_genome() -> np.ndarray:
     """Small random weights, shape (GENOME_SIZE,). Gen 0 should know nothing useful."""
-    genome = np.random.randn(GENOME_SIZE) * 0.1
+    genome = np.random.randn(GENOME_SIZE) * INIT_SIGMA
     return genome
 
-def evaluate(genome: np.ndarray, alpha: float, n_worlds: int = 1):
+def evaluate(genome: np.ndarray, alpha: float, n_worlds: int = 3):
     """
     Fitness of one genome: total reward over a lifetime in a fresh randomized world.
     Optionally averaged over n_worlds worlds to reduce noise.
@@ -72,8 +72,9 @@ def crossover(parent_a: np.ndarray, parent_b: np.ndarray, swap_prob: float = 0.5
     if parent_a.shape != parent_b.shape:
         raise ValueError("Parents must have the same shape.")
 
-    rng = rng or np.random.default_rng()
-    swap_mask = rng.random(parent_a.shape) < swap_prob
+    # fall back to the global numpy RNG so np.random.seed() makes runs reproducible
+    draws = rng.random(parent_a.shape) if rng is not None else np.random.random(parent_a.shape)
+    swap_mask = draws < swap_prob
 
     offspring1 = np.where(swap_mask, parent_b, parent_a)
     offspring2 = np.where(swap_mask, parent_a, parent_b)
