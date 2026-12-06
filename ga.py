@@ -17,8 +17,8 @@ SIZE = 7
 
 
 def random_genome() -> np.ndarray:
-    """Small random weights, shape (GENOME_SIZE,). Gen 0 should know nothing useful."""
-    genome = np.random.randn(GENOME_SIZE) * INIT_SIGMA
+    """Small random weights, shape (GENOME_SIZE,). Gen 0 should know nothing useful (Most likely)."""
+    genome = np.random.randn(GENOME_SIZE) * INIT_SIGMA # Use init_sigma to get small random weights
     return genome
 
 def evaluate(genome: np.ndarray, alpha: float, n_worlds: int = 3):
@@ -28,8 +28,8 @@ def evaluate(genome: np.ndarray, alpha: float, n_worlds: int = 3):
 
     :return: (fitness, learned_genome) with learned_genome = weights at end of life
     """
-    total_fitness = 0.0
-    learned_genomes = []
+    total_fitness = 0.0 # Total reward across all evaluated worlds
+    learned_genomes = [] # Store weights after each lifetime 
 
     for _ in range(n_worlds):
         world = GridWorld(size=SIZE,
@@ -40,10 +40,10 @@ def evaluate(genome: np.ndarray, alpha: float, n_worlds: int = 3):
         # live() copies the genome internally, so the original is never modified
         learned, reward = live(world, genome, LIFESPAN, alpha, EPSILON)
 
-        total_fitness += reward
-        learned_genomes.append(learned)
+        total_fitness += reward # Add the reward to the total
+        learned_genomes.append(learned) 
 
-    return total_fitness / n_worlds, np.mean(learned_genomes, axis=0)
+    return total_fitness / n_worlds, np.mean(learned_genomes, axis=0) # Get the total average fitness as well as the element wise
 
     
 def select_parent(population: list, fitnesses: np.ndarray, num_parents: int | None = None) -> np.ndarray:
@@ -74,9 +74,10 @@ def crossover(parent_a: np.ndarray, parent_b: np.ndarray, swap_prob: float = 0.5
 
     # fall back to the global numpy RNG so np.random.seed() makes runs reproducible
     draws = rng.random(parent_a.shape) if rng is not None else np.random.random(parent_a.shape)
-    swap_mask = draws < swap_prob
+    swap_mask = draws < swap_prob # Get the mask
 
-    offspring1 = np.where(swap_mask, parent_b, parent_a)
+    # offspring get genes split across parents, no duplicates
+    offspring1 = np.where(swap_mask, parent_b, parent_a) 
     offspring2 = np.where(swap_mask, parent_a, parent_b)
     return offspring1, offspring2
 
@@ -117,7 +118,7 @@ def evolve(alpha: float) -> dict:
         'fitness': np.zeros((N_GENERATIONS, POP_SIZE)),
         'innate_fitness': np.zeros((N_GENERATIONS, POP_SIZE)),
     }
-
+    # Random initial population
     population = [random_genome() for _ in range(POP_SIZE)]
 
     for gen in range(N_GENERATIONS):

@@ -19,18 +19,21 @@ GAMMA = 0.9
 def state_to_features(state: dict) -> np.ndarray:
     """Convert the sensory dict into a feature vector. Index 0 is a constant bias term of 1."""
     keys = sorted(state.keys())  # sorted so the features are always in the same order
-    values = [float(state[k]) for k in keys]
-    return np.array([1.0] + values)
+    values = [float(state[k]) for k in keys] # iterate through each key in sorted list and get value
+    return np.array([1.0] + values) # creates list containing bias plus all values
 
 def predict_q_values(weights: dict, features: np.ndarray, actions: list) -> dict:
     """Q(s, a) for every action: the dot product of that action's weights and the features."""
-    return {a: float(np.dot(weights[a], features)) for a in actions}
+    # Iterate through actions and get weight associated with that action
+    # Calculate dot products between actions and current feature vector
+    # Convert each weight to a regular float
+    return {a: float(np.dot(weights[a], features)) for a in actions} 
 
 def choose_action(q_vals: dict, actions: list, epsilon: float) -> str:
     """Epsilon-greedy: explore with probability epsilon, otherwise pick the best action."""
     if random.random() < epsilon:
         return random.choice(actions)
-    best_q = max(q_vals.values())
+    best_q = max(q_vals.values()) # Get the best q value
     best_actions = [a for a in actions if q_vals[a] == best_q]
     return random.choice(best_actions)  # break ties randomly
 
@@ -49,11 +52,13 @@ def feature_names() -> list:
 
 def genome_to_weights(genome: np.ndarray) -> dict:
     """Reshape a flat genome (GENOME_SIZE,) into {action: weight vector (N_FEATURES,)}."""
-    return {a: genome[i * N_FEATURES:(i + 1) * N_FEATURES].copy()
-            for i, a in enumerate(ACTIONS)}
+    # For index and action, extract the weights associated with that action
+    return {action: genome[index * N_FEATURES:(index + 1) * N_FEATURES].copy()
+            for index, action in enumerate(ACTIONS)}
 
 def weights_to_genome(weights: dict) -> np.ndarray:
     """Inverse of genome_to_weights: flatten {action: vector} into one array in ACTIONS order."""
+    # For each action, get the weight and concatentate for contigious genome 
     return np.concatenate([weights[a] for a in ACTIONS])
 
 def live(world: GridWorld, genome: np.ndarray, n_steps: int, alpha: float, epsilon: float):
@@ -66,16 +71,16 @@ def live(world: GridWorld, genome: np.ndarray, n_steps: int, alpha: float, epsil
     :param epsilon: exploration rate (keep it simple: fixed value, no schedule)
     :return: (final_weights as a flat array, total_reward over the lifetime)
     """
-    weights = genome_to_weights(genome)
-    x = state_to_features(world.reset())
-    total_reward = 0.0
+    weights = genome_to_weights(genome) # Get the weights
+    x = state_to_features(world.reset()) # Reset sensory state and convert that dictionary into the features
+    total_reward = 0.0 # Initial reward
 
     for _ in range(n_steps):
         # Act
-        q_vals = predict_q_values(weights, x, ACTIONS)
-        a = choose_action(q_vals, ACTIONS, epsilon)
-        next_state, reward = world.step(a)
-        x_next = state_to_features(next_state)
+        q_vals = predict_q_values(weights, x, ACTIONS) # Get the q values
+        a = choose_action(q_vals, ACTIONS, epsilon)  # Choose best action
+        next_state, reward = world.step(a) # Execute the action and get the reward
+        x_next = state_to_features(next_state) # gets the next state as features
 
         # Target
         if reward == 1:

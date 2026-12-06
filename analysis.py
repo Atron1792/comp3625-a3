@@ -3,7 +3,7 @@ import random
 import matplotlib.pyplot as plt
 import numpy as np
 
-from agent import ACTIONS, GENOME_SIZE, N_FEATURES, feature_names, state_to_features
+from agent import ACTIONS, GENOME_SIZE, N_FEATURES, state_to_features
 from gridworld import GridWorld
 
 
@@ -15,12 +15,12 @@ def _as_gen_pop_batch(arr: np.ndarray) -> np.ndarray:
     Decided by number of dimensions, not by comparing axis lengths: a single seed
     has 2 dims for per-individual values (fitness) and 3 for genomes; a stack has one more.
     """
-    per_genome = arr.shape[-1] == GENOME_SIZE
-    stacked = arr.ndim == (4 if per_genome else 3)
+    per_genome = arr.shape[-1] == GENOME_SIZE # Check if we are working with genomes  or fitness arrays
+    stacked = arr.ndim == (4 if per_genome else 3) # 4 dimensions with using seeds for genomes
     if stacked:
         # (n_seeds, n_gen, pop, ...) -> (n_gen, n_seeds * pop, ...)
-        arr = np.moveaxis(arr, 0, 1)
-        return arr.reshape(arr.shape[0], -1, *arr.shape[3:])
+        batch_size, dim_1, dim_2, channels = arr.shape
+        return arr.reshape(batch_size, dim_1 * dim_2, channels)
     return arr
 
 def _genome_mean_over_pop(log: dict, key: str = "genomes") -> np.ndarray:
@@ -34,10 +34,10 @@ def mean_learned_delta(log: dict, generations: slice) -> np.ndarray:
     Mean weight change (learned - genome) across selected generations and individuals.
     Returns shape (GENOME_SIZE,).
     """
-    learned = _as_gen_pop_batch(log["learned"])[generations]
-    genomes = _as_gen_pop_batch(log["genomes"])[generations]
-    delta = learned - genomes
-    return delta.mean(axis=(0, 1))
+    learned = _as_gen_pop_batch(log["learned"])[generations] # Retrieve learned genomes
+    genomes = _as_gen_pop_batch(log["genomes"])[generations] # Retrieves starting genomes
+    delta = learned - genomes # Calculate the learned weight
+    return delta.mean(axis=(0, 1)) # Return the mean
 
 
 def genome_drift(log: dict, window: int = 5) -> np.ndarray:
@@ -46,14 +46,14 @@ def genome_drift(log: dict, window: int = 5) -> np.ndarray:
     Returns shape (n_gen, GENOME_SIZE).
     """
     pop_mean = _genome_mean_over_pop(log, "genomes")  # (n_gen, GENOME_SIZE)
-    n_gen = pop_mean.shape[0]
+    n_gen = pop_mean.shape[0] # Number of generations
 
-    smoothed = np.empty_like(pop_mean)
-    for g in range(n_gen):
-        start = max(0, g - window + 1)
-        smoothed[g] = pop_mean[start:g + 1].mean(axis=0)
+    smoothed = np.empty_like(pop_mean) # Creates empty array with same data type as pop_mean
+    for g in range(n_gen): # For each generation
+        start = max(0, g - window + 1) # calculate first generation in the window
+        smoothed[g] = pop_mean[start:g + 1].mean(axis=0) # # Calculate the average over the window
 
-    return smoothed - pop_mean[0]
+    return smoothed - pop_mean[0] # From smooth genome, subtract the start mean genome
 
 
 def cosine_similarity_over_time(drift: np.ndarray, target: np.ndarray) -> np.ndarray:
@@ -61,13 +61,13 @@ def cosine_similarity_over_time(drift: np.ndarray, target: np.ndarray) -> np.nda
     Cosine similarity between each generation's drift vector and a fixed target vector.
     Returns shape (n_gen,), with NaN where norm is zero.
     """
-    dots = drift @ target
-    norms = np.linalg.norm(drift, axis=1) * np.linalg.norm(target)
+    dots = drift @ target # Matrx multiplication for dot producsts
+    norms = np.linalg.norm(drift, axis=1) * np.linalg.norm(target) # Euclidean length of vector
 
     with np.errstate(divide="ignore", invalid="ignore"):
-        sims = dots / norms
+        sims = dots / norms # Calculate the similarity for generation
 
-    return np.where(norms > 0, sims, np.nan)
+    return np.where(norms > 0, sims, np.nan) # Return when the similarity is positive or else nan
 
 
 def center_over_actions(vecs: np.ndarray) -> np.ndarray:
@@ -75,9 +75,9 @@ def center_over_actions(vecs: np.ndarray) -> np.ndarray:
     Subtract per-feature mean across actions so constant Q-shifts don't affect argmax.
     Preserves trailing shape (..., GENOME_SIZE).
     """
-    shaped = vecs.reshape(*vecs.shape[:-1], len(ACTIONS), N_FEATURES)
-    centered = shaped - shaped.mean(axis=-2, keepdims=True)
-    return centered.reshape(vecs.shape)
+    shaped = vecs.reshape(*vecs.shape[:-1], len(ACTIONS), N_FEATURES) # Reshape to action specific weight vector
+    centered = shaped - shaped.mean(axis=-2, keepdims=True) # average weight across these vectors
+    return centered.reshape(vecs.shape) # Back to original format
 
 # Behaviour-space tools
 def sample_state_features(n_states: int = 5000, size: int = 7, seed: int = 12345) -> np.ndarray:
@@ -85,6 +85,7 @@ def sample_state_features(n_states: int = 5000, size: int = 7, seed: int = 12345
     Sample feature vectors (n_states, N_FEATURES) from random open cells across
     freshly generated GridWorlds (one new world per 25 states) using isolated RNG state.
     """
+    # Use two randoms, one for reproducibility, the other for random processes
     py_state = random.getstate()
     np_state = np.random.get_state()
     random.seed(seed)
@@ -96,43 +97,48 @@ def sample_state_features(n_states: int = 5000, size: int = 7, seed: int = 12345
         open_cells = []
 
         for i in range(n_states):
-            if i % 25 == 0:
+            if i % 25 == 0: # New world creates every 25 samples
                 world = GridWorld(
                     size=size,
                     state_includes_location=False,
                     state_includes_sensory=True,
                     randomize_each_trial=False,
                 )
+                # Find open cells
                 open_cells = [
                     (r, c)
                     for r in range(size)
                     for c in range(size)
                     if world.grid[r, c] != "wall"
                 ]
+            # select random open cell, assign as agents current position
             world.current_coords = random.choice(open_cells)
+            # Get current state and convert to features to add to sample
             features.append(state_to_features(world.get_current_state()))
 
-        return np.asarray(features)
+        return np.asarray(features) # return all sampled states
     finally:
         random.setstate(py_state)
         np.random.set_state(np_state)
 
 def q_values(genomes: np.ndarray, X: np.ndarray) -> np.ndarray:
     """Compute Q-values for genomes (..., GENOME_SIZE) across states X (n_states, N_FEATURES)."""
-    weights = genomes.reshape(*genomes.shape[:-1], len(ACTIONS), N_FEATURES)
-    return np.einsum("...af,sf->...sa", weights, X)
+    weights = genomes.reshape(*genomes.shape[:-1], len(ACTIONS), N_FEATURES) # Reshape flat values to action specific weight matrices
+    return np.einsum("...af,sf->...sa", weights, X) # Calculate all dot products in one operation
 
 
 def greedy_actions(genomes: np.ndarray, X: np.ndarray) -> np.ndarray:
     """Greedy action index per genome and state: shape (..., n_states)."""
-    return q_values(genomes, X).argmax(axis=-1)
+    # Each value will be each individuals preferred action for one samples state
+    return q_values(genomes, X).argmax(axis=-1) # Return index of highest Q-value of last dimension
 
 
 def null_band(similarity_fn, target: np.ndarray, n: int = 2000, seed: int = 0, q: float = 95) -> float:
     """Empirical q-th percentile of |similarity_fn(random_dirs, target)| under isotropic noise."""
-    rng = np.random.default_rng(seed)
-    random_dirs = rng.standard_normal((n, GENOME_SIZE))
-    return float(np.percentile(np.abs(similarity_fn(random_dirs, target)), q))
+    rng = np.random.default_rng(seed) # Random rng
+    random_dirs = rng.standard_normal((n, GENOME_SIZE)) # Random vectors for our random reference directions
+    # 95th percentile. Meaning if 95% of absoulte cosine similarities fall arounf 0.15, 0.45 would be a strong alignment
+    return float(np.percentile(np.abs(similarity_fn(random_dirs, target)), q)) # Calculate the similarity in the absolute value
 
 
 def policy_agreement_over_time(log: dict, reference_actions: np.ndarray, X: np.ndarray) -> np.ndarray:
@@ -142,15 +148,14 @@ def policy_agreement_over_time(log: dict, reference_actions: np.ndarray, X: np.n
     """
     innate_genomes = _as_gen_pop_batch(log["genomes"])  # (n_gen, batch, GENOME_SIZE)
     innate_acts = greedy_actions(innate_genomes, X)    # (n_gen, batch, n_states)
-    return (innate_acts == reference_actions).mean(axis=-1)
+    return (innate_acts == reference_actions).mean(axis=-1) # calculate the agreement
 
 
 def consensus_actions(genomes: np.ndarray, X: np.ndarray) -> np.ndarray:
     """Majority-vote greedy action per state across a set of genomes (n, GENOME_SIZE)."""
     acts = greedy_actions(genomes, X)  # (n, n_states)
-    votes = np.stack([(acts == a).sum(axis=0) for a in range(len(ACTIONS))], axis=-1)
-    return votes.argmax(axis=-1)
-
+    num_actions = len(ACTIONS)
+    return np.stack([(acts == action_idx).sum(axis=0) for action_idx in range(num_actions)], axis=-1)
 
 def median_with_iqr(values: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Return (median, q25, q75) per generation from shape (n_gen, batch)."""
