@@ -19,8 +19,8 @@ def _as_gen_pop_batch(arr: np.ndarray) -> np.ndarray:
     stacked = arr.ndim == (4 if per_genome else 3) # 4 dimensions with using seeds for genomes
     if stacked:
         # (n_seeds, n_gen, pop, ...) -> (n_gen, n_seeds * pop, ...)
-        batch_size, dim_1, dim_2, channels = arr.shape
-        return arr.reshape(batch_size, dim_1 * dim_2, channels)
+        arr = np.moveaxis(arr, 0, 1)  # seed axis after generation axis: (n_gen, n_seeds, pop, ...)
+        return arr.reshape(arr.shape[0], -1, *arr.shape[3:])  # merge seeds and population
     return arr
 
 def _genome_mean_over_pop(log: dict, key: str = "genomes") -> np.ndarray:
@@ -155,7 +155,8 @@ def consensus_actions(genomes: np.ndarray, X: np.ndarray) -> np.ndarray:
     """Majority-vote greedy action per state across a set of genomes (n, GENOME_SIZE)."""
     acts = greedy_actions(genomes, X)  # (n, n_states)
     num_actions = len(ACTIONS)
-    return np.stack([(acts == action_idx).sum(axis=0) for action_idx in range(num_actions)], axis=-1)
+    votes = np.stack([(acts == action_idx).sum(axis=0) for action_idx in range(num_actions)], axis=-1)  # (n_states, n_actions)
+    return votes.argmax(axis=-1)  # winning action per state: (n_states,)
 
 def median_with_iqr(values: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Return (median, q25, q75) per generation from shape (n_gen, batch)."""
