@@ -20,5 +20,5 @@ The results show or are at least consistent with a Baldwin effect. Learning let 
 
 <figure id="fig-3">
   <img src="runs/fig2b_policy_agreement.png" alt="Policy Assimilation">
-  <figcaption><strong>Figure 3:</strong> Greedy action agreement across 5000 sampled states.</figcaption>
+  <figcaption><strong>Figure 2b:</strong> Greedy action agreement across 5000 sampled states.</figcaption>
 </figure>
