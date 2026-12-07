@@ -165,24 +165,29 @@ def median_with_iqr(values: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndar
     return median, q25, q75
 
 # Figures
-def _plot_iqr_band(ax, values: np.ndarray, label: str, color: str) -> None:
+def _plot_iqr_band(ax, values: np.ndarray, label: str, color: str,
+                   ls: str = "-", band_alpha: float = 0.2) -> None:
     med, lo, hi = median_with_iqr(values)
     gens = np.arange(1, len(med) + 1)
-    ax.plot(gens, med, label=label, color=color)
-    ax.fill_between(gens, lo, hi, color=color, alpha=0.2)
+    ax.plot(gens, med, label=label, color=color, ls=ls, lw=2)
+    ax.fill_between(gens, lo, hi, color=color, alpha=band_alpha)
 
 
 def plot_fitness(log_learn: dict, log_ga_only: dict):
     """Fig 1: lifetime and innate fitness across generations (median + IQR)."""
     fig, ax = plt.subplots(figsize=(8, 5))
     _plot_iqr_band(ax, log_learn["fitness"], "GA + learning (lifetime)", "tab:blue")
-    _plot_iqr_band(ax, log_learn["innate_fitness"], "GA + learning (innate, alpha=0)", "tab:cyan")
+    # Same genomes evaluated with learning switched off: what evolution alone has built in.
+    # The gap between this line and the lifetime line is what learning adds within a lifetime.
+    _plot_iqr_band(ax, log_learn["innate_fitness"], "GA + learning (innate: learning switched off)",
+                   "tab:green", ls="--", band_alpha=0.1)
     _plot_iqr_band(ax, log_ga_only["fitness"], "GA only", "tab:orange")
 
     ax.set_xlabel("Generation")
     ax.set_ylabel("Total reward per lifetime")
     ax.set_title("Fitness Over Generations")
-    ax.legend()
+    ax.axhline(0, color="grey", lw=0.5)
+    ax.legend(loc="lower right")
     fig.tight_layout()
     return fig
 
