@@ -9,16 +9,16 @@ To measure the assimilation, we compared greedy actions on 5000 sampled states (
 The results show or are at least consistent with a Baldwin effect. Learning let evolution escape a state it would not leave alone it could not leave alone, and learned behaviour was assimilated into the genome.
 
 <figure id="fig-1">
-  <img src="run/fig1_fitness.png" alt="Evolutionary fitness comparison between GA-only and GA+learning">
+  <img src="runs/fig1_fitness.png" alt="Evolutionary fitness comparison between GA-only and GA+learning">
   <figcaption><strong>Figure 1:</strong> Course of evolution comparing GA-only and GA+learning fitness across 50 generations.</figcaption>
 </figure>
 
 <figure id="fig-2">
-  <img src="run/fig2_assimilation.png" alt="Cosine Similarity">
+  <img src="runs/fig2_assimilation.png" alt="Cosine Similarity">
   <figcaption><strong>Figure 2:</strong> Weight-space cosine similarity</figcaption>
 </figure>
 
 <figure id="fig-3">
-  <img src="run/fig2b_policy_agreement.png" alt="Policy Assimilation">
+  <img src="runs/fig2b_policy_agreement.png" alt="Policy Assimilation">
   <figcaption><strong>Figure 3:</strong> Greedy action agreement across 5000 sampled states.</figcaption>
 </figure>
